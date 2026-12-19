@@ -1,4 +1,4 @@
-package com.artillexstudios.axgraves.utils;
+package net.serlith.axgraves.utils;
 
 import com.artillexstudios.axgraves.AxGraves;
 import org.bukkit.NamespacedKey;

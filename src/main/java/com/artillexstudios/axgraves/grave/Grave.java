@@ -22,8 +22,11 @@ import com.artillexstudios.axgraves.utils.ExperienceUtils;
 import com.artillexstudios.axgraves.utils.InventoryUtils;
 import com.artillexstudios.axgraves.utils.LocationUtils;
 import com.artillexstudios.axgraves.utils.Utils;
-import net.kyori.adventure.text.minimessage.MiniMessage;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.HumanEntity;
@@ -75,7 +78,7 @@ public class Grave {
         this.gui = Bukkit.createInventory(
                 null,
                 InventoryUtils.getRequiredRows(items.size()) * 9,
-                MiniMessage.miniMessage().deserialize(LANG.getString("gui-name", "Grave").replace("%player%", playerName))
+                StringUtils.formatToString(LANG.getString("gui-name").replace("%player%", playerName))
         );
 
         LocationUtils.clampLocation(location);
@@ -169,25 +172,25 @@ public class Grave {
 
                 if (CONFIG.getBoolean("auto-equip-armor", true)) {
                     Material material = it.getType();
-                    if (isSlotEmpty(inventory.getHelmet()) && Utils.isHelmet(material)) {
+                    if (isSlotEmpty(inventory.getHelmet()) && net.serlith.axgraves.utils.SerlithUtils.isHelmet(material)) {
                         inventory.setHelmet(it);
                         it.setAmount(0);
                         continue;
                     }
 
-                    if (isSlotEmpty(inventory.getChestplate()) && Utils.isChestplate(material)) {
+                    if (isSlotEmpty(inventory.getChestplate()) && net.serlith.axgraves.utils.SerlithUtils.isChestplate(material)) {
                         inventory.setChestplate(it);
                         it.setAmount(0);
                         continue;
                     }
 
-                    if (isSlotEmpty(inventory.getLeggings()) && Utils.isLeggings(material)) {
+                    if (isSlotEmpty(inventory.getLeggings()) && net.serlith.axgraves.utils.SerlithUtils.isLeggings(material)) {
                         inventory.setLeggings(it);
                         it.setAmount(0);
                         continue;
                     }
 
-                    if (isSlotEmpty(inventory.getBoots()) && Utils.isBoots(material)) {
+                    if (isSlotEmpty(inventory.getBoots()) && net.serlith.axgraves.utils.SerlithUtils.isBoots(material)) {
                         inventory.setBoots(it);
                         it.setAmount(0);
                         continue;
@@ -237,7 +240,6 @@ public class Grave {
             meta.shadow(section.getBoolean("shadow", true));
             meta.alignment(TextDisplayMeta.Alignment.valueOf(section.getString("alignment").toUpperCase()));
             meta.backgroundColor(Integer.parseInt(section.getString("background-color"), 16));
-            meta.shadow(Boolean.parseBoolean(section.getString("shadow")));
             meta.lineWidth(1000);
             meta.billboardConstrain(DisplayMeta.BillboardConstrain.valueOf(section.getString("billboard").toUpperCase()));
         });
@@ -270,6 +272,17 @@ public class Grave {
             if (entity != null) entity.remove();
             if (hologram != null) hologram.remove();
         };
+        Player owner = this.player instanceof Player onlinePlayer ? onlinePlayer : Bukkit.getPlayer(this.player.getUniqueId());
+        if (owner != null) {
+            owner.getScheduler().execute(com.artillexstudios.axgraves.AxGraves.getInstance(), () -> {
+                for (ItemStack item : owner.getInventory()) {
+                    if (!net.serlith.axgraves.utils.SerlithUtils.isRespawnCompass(item)) {
+                        continue;
+                    }
+                    item.setAmount(0);
+                }
+            }, null, 0);
+        }
 
         if (Scheduler.get().isOwnedByCurrentRegion(location)) runnable.run();
         else Scheduler.get().runAt(location, runnable);

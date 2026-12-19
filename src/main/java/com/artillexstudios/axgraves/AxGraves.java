@@ -12,20 +12,15 @@ import com.artillexstudios.axapi.utils.MessageUtils;
 import com.artillexstudios.axapi.utils.featureflags.FeatureFlags;
 import com.artillexstudios.axapi.utils.file.FileUtils;
 import com.artillexstudios.axapi.utils.logging.LoggerNameFormat;
-import com.artillexstudios.axgraves.commands.AxCommands;
 import com.artillexstudios.axgraves.commands.CommandManager;
 import com.artillexstudios.axgraves.grave.Grave;
 import com.artillexstudios.axgraves.grave.GravePlaceholders;
 import com.artillexstudios.axgraves.grave.SpawnedGraves;
 import com.artillexstudios.axgraves.listeners.DeathListener;
 import com.artillexstudios.axgraves.listeners.PlayerInteractListener;
-import com.artillexstudios.axgraves.listeners.RespawnListener;
 import com.artillexstudios.axgraves.schedulers.SaveGraves;
-import com.artillexstudios.axgraves.schedulers.TickCompass;
 import com.artillexstudios.axgraves.schedulers.TickGraves;
-import com.artillexstudios.axgraves.utils.SchedulerOverrideUtils;
 import com.artillexstudios.axgraves.utils.UpdateNotifier;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bstats.bukkit.Metrics;
 
 import java.io.File;
@@ -78,24 +73,26 @@ public final class AxGraves extends AxPlugin {
         MESSAGEUTILS = new MessageUtils(LANG.getBackingDocument(), "prefix", CONFIG.getBackingDocument());
 
         new DeathListener();
-        new RespawnListener();
+        new net.serlith.axgraves.listeners.RespawnListener();
         getServer().getPluginManager().registerEvents(new PlayerInteractListener(), this);
 
-        // CommandManager.load();
-        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-            event.registrar().register(AxCommands.buildAdminCommands(), "AxGraves admin commands");
-            event.registrar().register(AxCommands.buildUserCommands(), "Graves user commands");
+        this.getLifecycleManager().registerEventHandler(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, event -> {
+            event.registrar().register(net.serlith.axgraves.commands.AxCommands.buildAdminCommands(), "AxGraves admin commands");
+            event.registrar().register(net.serlith.axgraves.commands.AxCommands.buildUserCommands(), "Graves user commands");
         });
-        SchedulerOverrideUtils.override(this);
+        net.serlith.axgraves.utils.SchedulerOverrideUtils.override(this);
+        /*
+        CommandManager.load();
+        */
         GravePlaceholders.register();
 
         if (CONFIG.getBoolean("save-graves.enabled", true)) {
             SpawnedGraves.loadFromFile();
         }
 
+        net.serlith.axgraves.schedulers.TickCompass.start();
         TickGraves.start();
         SaveGraves.start();
-        TickCompass.start();
 
         metrics = new AxMetrics(this, 20);
         metrics.start();
@@ -107,9 +104,9 @@ public final class AxGraves extends AxPlugin {
     public void disable() {
         if (metrics != null) metrics.cancel();
 
+        net.serlith.axgraves.schedulers.TickCompass.stop();
         TickGraves.stop();
         SaveGraves.stop();
-        TickCompass.stop();
 
         for (Grave grave : SpawnedGraves.getGraves()) {
             if (!CONFIG.getBoolean("save-graves.enabled", true)) grave.remove();

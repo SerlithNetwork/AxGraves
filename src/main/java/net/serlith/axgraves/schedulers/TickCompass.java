@@ -1,14 +1,17 @@
-package com.artillexstudios.axgraves.schedulers;
+package net.serlith.axgraves.schedulers;
 
 import com.artillexstudios.axapi.utils.ActionBar;
 import com.artillexstudios.axgraves.utils.Utils;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.serlith.axgraves.utils.SerlithUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CompassMeta;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
@@ -16,8 +19,9 @@ import java.util.concurrent.TimeUnit;
 
 import static com.artillexstudios.axgraves.AxGraves.*;
 
+@NullMarked
 public class TickCompass {
-    private static ScheduledFuture<?> future = null;
+    private static @Nullable ScheduledFuture<?> future = null;
 
     public static void start() {
         future = EXECUTOR.scheduleAtFixedRate(() -> {
@@ -27,9 +31,9 @@ public class TickCompass {
 
             for (Player player : Bukkit.getOnlinePlayers()) {
                 ItemStack item = player.getInventory().getItemInMainHand();
-                if (!Utils.isRespawnCompass(item)) {
+                if (!SerlithUtils.isRespawnCompass(item)) {
                     item = player.getInventory().getItemInOffHand();
-                    if (!Utils.isRespawnCompass(item)) {
+                    if (!SerlithUtils.isRespawnCompass(item)) {
                         continue;
                     }
                 }

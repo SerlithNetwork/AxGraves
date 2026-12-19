@@ -7,7 +7,6 @@ import com.artillexstudios.axgraves.api.events.GraveSpawnEvent;
 import com.artillexstudios.axgraves.grave.Grave;
 import com.artillexstudios.axgraves.grave.SpawnedGraves;
 import com.artillexstudios.axgraves.utils.ExperienceUtils;
-import com.artillexstudios.axgraves.utils.LocationUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -15,11 +14,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.EventExecutor;
 
-import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import static com.artillexstudios.axgraves.AxGraves.CONFIG;
 
@@ -112,8 +111,8 @@ public class DeathListener implements Listener {
             if (debug) LogUtils.debug("[{}] return: GravePreSpawnEvent cancelled", player.getName());
             return;
         }
-        LocationUtils.DEATH_LOCATIONS.put(player.getUniqueId(), location);
 
+        net.serlith.axgraves.utils.SerlithUtils.DEATH_LOCATIONS.put(player.getUniqueId(), location);
         if (debug) {
             LogUtils.debug("[{}] storeItems: {} - getKeepInventory: {} - overrideKeepInventory: {}", player.getName(), storeItems, event.getKeepInventory(), overrideKeepInventory);
             LogUtils.debug("[{}] storeXP: {} - getKeepLevel: {} - overrideKeepLevel: {}", player.getName(), storeXP, event.getKeepLevel(), overrideKeepLevel);
@@ -125,17 +124,21 @@ public class DeathListener implements Listener {
 
             if (!event.getKeepInventory()) {
                 store = true;
+                List<ItemStack> items = event.getDrops();
                 if (softKeepInventory) {
-                    int limit = (int) (event.getDrops().size() * softInventoryPercentage);
-                    List<ItemStack> items = event.getDrops();
-                    Collections.shuffle(items);
-                    Iterator<ItemStack> iterator = items.iterator();
+                    int limit = (int) (items.size() * softInventoryPercentage);
+                    java.util.Collections.shuffle(items);
+                    java.util.Iterator<org.bukkit.inventory.ItemStack> iterator = items.iterator();
 
-                    PlayerInventory inventory = player.getInventory();
+                    org.bukkit.inventory.PlayerInventory inventory = player.getInventory();
                     List<ItemStack> armorContents = Arrays.asList(inventory.getArmorContents());
-                    Random random = ThreadLocalRandom.current();
+                    java.util.Random random = java.util.concurrent.ThreadLocalRandom.current();
                     for (int i = 0; iterator.hasNext(); i++) {
                         ItemStack item = iterator.next();
+
+                        if (net.serlith.axgraves.utils.SerlithUtils.isRespawnCompass(item)) {
+                            continue;
+                        }
 
                         if (i < limit) {
                             event.getItemsToKeep().add(item);
@@ -160,7 +163,9 @@ public class DeathListener implements Listener {
                         drops.add(item);
                     }
                 } else {
-                    drops.addAll(event.getDrops());
+                    drops.addAll(
+                            items.stream().filter(net.serlith.axgraves.utils.SerlithUtils::isNotRespawnCompass).toList()
+                    );
                 }
             } else if (overrideKeepInventory) {
                 store = true;
@@ -203,5 +208,4 @@ public class DeathListener implements Listener {
         final GraveSpawnEvent graveSpawnEvent = new GraveSpawnEvent(player, grave);
         Bukkit.getPluginManager().callEvent(graveSpawnEvent);
     }
-
 }

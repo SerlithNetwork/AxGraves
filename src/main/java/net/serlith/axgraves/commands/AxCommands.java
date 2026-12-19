@@ -1,4 +1,4 @@
-package com.artillexstudios.axgraves.commands;
+package net.serlith.axgraves.commands;
 
 import com.artillexstudios.axgraves.commands.subcommands.Help;
 import com.artillexstudios.axgraves.commands.subcommands.List;
